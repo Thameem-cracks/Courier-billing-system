@@ -1,0 +1,76 @@
+export const ROLES = {
+  SUPER_ADMIN: "SUPER_ADMIN",
+  ADMIN: "ADMIN",
+  MANAGER: "MANAGER",
+  BOOKING_USER: "BOOKING_USER",
+  BILLING_USER: "BILLING_USER",
+};
+
+export const PERMISSIONS = {
+  DASHBOARD: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+    ROLES.MANAGER,
+    ROLES.BOOKING_USER,
+    ROLES.BILLING_USER,
+  ],
+
+  BOOKING: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+    ROLES.MANAGER,
+    ROLES.BOOKING_USER,
+  ],
+
+  MASTERS: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+    ROLES.MANAGER,
+  ],
+
+  AWB: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+    ROLES.MANAGER,
+    ROLES.BOOKING_USER,
+    ROLES.BILLING_USER,
+  ],
+
+  BILLING: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+    ROLES.MANAGER,
+    ROLES.BILLING_USER,
+  ],
+
+  REPORTS: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+    ROLES.MANAGER,
+    ROLES.BOOKING_USER,
+    ROLES.BILLING_USER,
+  ],
+
+  ADMINISTRATION: [
+    ROLES.SUPER_ADMIN,
+    ROLES.ADMIN,
+  ],
+
+  SETTINGS: [
+    ROLES.SUPER_ADMIN,
+  ],
+};
+
+export const hasPermission = (
+  role,
+  permission
+) => {
+  if (!role) {
+    return false;
+  }
+
+  return (
+    PERMISSIONS[permission]?.includes(role) ||
+    false
+  );
+};
