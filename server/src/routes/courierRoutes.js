@@ -30,13 +30,9 @@ router.use(protect);
 // AUTHORIZATION
 // =====================================================
 
-router.use(
-  authorize(
-    "SUPER_ADMIN",
-    "ADMIN",
-    "MANAGER"
-  )
-);
+const manageCouriers = authorize("SUPER_ADMIN", "ADMIN", "MANAGER");
+router.get("/", getCouriers);
+
 
 // =====================================================
 // LOGO UPLOAD ERROR WRAPPER
@@ -125,6 +121,7 @@ const handleCourierLogoUpload =
 
 router.post(
   "/",
+  manageCouriers,
   createCourier
 );
 
@@ -132,10 +129,7 @@ router.post(
 // GET ALL
 // =====================================================
 
-router.get(
-  "/",
-  getCouriers
-);
+
 
 // =====================================================
 // LOGO
@@ -145,6 +139,7 @@ router.get(
 
 router.patch(
   "/:id/logo",
+  manageCouriers,
   handleCourierLogoUpload,
   uploadCourierLogo
 );
@@ -155,6 +150,7 @@ router.patch(
 
 router.patch(
   "/:id/status",
+  manageCouriers,
   updateCourierStatus
 );
 
@@ -173,6 +169,7 @@ router.get(
 
 router.put(
   "/:id",
+  manageCouriers,
   updateCourier
 );
 

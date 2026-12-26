@@ -1,3 +1,4 @@
+import PaymentLinkButton from "./PaymentLinkButton";
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -397,6 +398,7 @@ function BookingDetailsModal({
             <FileText size={16} />
             Print Receipt
           </button>
+          <PaymentLinkButton booking={booking} />
 
           <button
             type="button"

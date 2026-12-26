@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 
 import {
   BrowserRouter,
@@ -8,42 +9,16 @@ import {
 import MainLayout from "./layouts/MainLayout";
 
 import Dashboard from "./pages/dashboard/Dashboard";
+import Profile from "./pages/Profile";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Unauthorized from "./pages/Unauthorized";
 
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 
-import UserApproval from "./pages/administration/UserApproval";
-import UserManagement from "./pages/administration/UserManagement";
 
-import CourierMaster from "./pages/masters/CourierMaster";
-import WalkInTariffMaster from "./pages/masters/WalkInTariffMaster";
-import TariffCalculator from "./pages/masters/TariffCalculator";
 
-import CourierAWBRegister from "./pages/awb/CourierAWBRegister";
-import AvailableAWBs from "./pages/awb/AvailableAWBs";
 
-import WalkInBooking from "./pages/booking/WalkInBooking";
-import BookingRegister from "./pages/booking/BookingRegister";
-import CreditClientMaster from "./pages/credit/CreditClientMaster";
-import ClientTariffMaster from "./pages/credit/ClientTariffMaster";
-import CreditTariffCalculator from "./pages/credit/CreditTariffCalculator";
-import ClientAWBRegister from "./pages/awb/ClientAWBRegister";
-import CreditBooking from "./pages/booking/CreditBooking";
-import CreditBookingRegister from "./pages/booking/CreditBookingRegister";
-import CreditBookingPrint from "./pages/booking/CreditBookingPrint";
-import CreditInvoiceGenerate from "./pages/billing/CreditInvoiceGenerate";
-import CreditInvoiceRegister from "./pages/billing/CreditInvoiceRegister";
-import CreditInvoicePrint from "./pages/billing/CreditInvoicePrint";
-import CreditPaymentCollection from "./pages/billing/CreditPaymentCollection";
-import CreditOutstandingReport from "./pages/billing/CreditOutstandingReport";
-import CreditPaymentRegister from "./pages/billing/CreditPaymentRegister";
-import CreditPaymentReceipt from "./pages/billing/CreditPaymentReceipt";
-import CreditAgeingReport from "./pages/billing/CreditAgeingReport";
-import CreditClientLedger from "./pages/billing/CreditClientLedger";
-import CourierMisUpload from "./pages/mis/CourierMisUpload";
-import CourierMisBillingRegister from "./pages/mis/CourierMisBillingRegister";
 
 
 import { AuthProvider } from "./context/AuthContext";
@@ -55,6 +30,36 @@ import { ROLES } from "./config/permissions";
 // =====================================================
 // ROLE GROUPS
 // =====================================================
+
+const BulkBooking = lazy(() => import("./pages/booking/BulkBooking"));
+const UserApproval = lazy(() => import("./pages/administration/UserApproval"));
+const UserManagement = lazy(() => import("./pages/administration/UserManagement"));
+const CourierMaster = lazy(() => import("./pages/masters/CourierMaster"));
+const WalkInTariffMaster = lazy(() => import("./pages/masters/WalkInTariffMaster"));
+const TariffCalculator = lazy(() => import("./pages/masters/TariffCalculator"));
+const CourierAWBRegister = lazy(() => import("./pages/awb/CourierAWBRegister"));
+const AvailableAWBs = lazy(() => import("./pages/awb/AvailableAWBs"));
+const WalkInBooking = lazy(() => import("./pages/booking/WalkInBooking"));
+const BookingRegister = lazy(() => import("./pages/booking/BookingRegister"));
+const CreditClientMaster = lazy(() => import("./pages/credit/CreditClientMaster"));
+const ClientTariffMaster = lazy(() => import("./pages/credit/ClientTariffMaster"));
+const CreditTariffCalculator = lazy(() => import("./pages/credit/CreditTariffCalculator"));
+const ClientAWBRegister = lazy(() => import("./pages/awb/ClientAWBRegister"));
+const CreditBooking = lazy(() => import("./pages/booking/CreditBooking"));
+const CreditBookingRegister = lazy(() => import("./pages/booking/CreditBookingRegister"));
+const CreditBookingPrint = lazy(() => import("./pages/booking/CreditBookingPrint"));
+const CreditInvoiceGenerate = lazy(() => import("./pages/billing/CreditInvoiceGenerate"));
+const CreditInvoiceRegister = lazy(() => import("./pages/billing/CreditInvoiceRegister"));
+const CreditInvoicePrint = lazy(() => import("./pages/billing/CreditInvoicePrint"));
+const CreditPaymentCollection = lazy(() => import("./pages/billing/CreditPaymentCollection"));
+const CreditOutstandingReport = lazy(() => import("./pages/billing/CreditOutstandingReport"));
+const CreditPaymentRegister = lazy(() => import("./pages/billing/CreditPaymentRegister"));
+const CreditPaymentReceipt = lazy(() => import("./pages/billing/CreditPaymentReceipt"));
+const CreditAgeingReport = lazy(() => import("./pages/billing/CreditAgeingReport"));
+const CreditClientLedger = lazy(() => import("./pages/billing/CreditClientLedger"));
+const MisMapping = lazy(() => import("./pages/mis/MisMapping"));
+const CourierMisUpload = lazy(() => import("./pages/mis/CourierMisUpload"));
+const CourierMisBillingRegister = lazy(() => import("./pages/mis/CourierMisBillingRegister"));
 
 const BOOKING_ROLES = [
   ROLES.SUPER_ADMIN,
@@ -110,6 +115,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Suspense fallback={<p role="status" className="p-6 text-slate-600">Loading page…</p>}>
         <Routes>
 
           {/* PUBLIC ROUTES */}
@@ -125,6 +131,7 @@ function App() {
               {/* DASHBOARD */}
 
               <Route path="/" element={<Dashboard />} />
+              <Route path="/profile" element={<Profile />} />
 
               <Route
                 path="/unauthorized"
@@ -176,74 +183,7 @@ function App() {
   path="/booking/credit-print/:id"
   element={<CreditBookingPrint />}
 />
-<Route
-  path="/billing/credit-invoice/generate"
-  element={<CreditInvoiceGenerate />}
-/>
-
-<Route
-  path="/billing/credit-invoices"
-  element={<CreditInvoiceRegister />}
-/>
-
-<Route
-  path="/billing/credit-invoice/print/:id"
-  element={<CreditInvoicePrint />}
-/>
-<Route
-  path="/billing/credit-payment"
-  element={<CreditPaymentCollection />}
-/>
-
-<Route
-  path="/billing/credit-outstandings"
-  element={<CreditOutstandingReport />}
-/>
-<Route
-  path="/billing/credit-payments"
-  element={<CreditPaymentRegister />}
-/>
-
-<Route
-  path="/billing/credit-payment/receipt/:id"
-  element={<CreditPaymentReceipt />}
-/>
-<Route
-  path="/billing/credit-ageing"
-  element={<CreditAgeingReport />}
-/>
-<Route
-  path="/billing/credit-client-ledger"
-  element={<CreditClientLedger />}
-/>
-<Route
-  path="/mis/courier-upload"
-  element={<CourierMisUpload />}
-/>
-<Route
-  path="/mis/billing-register"
-  element={<CourierMisBillingRegister />}
-/>
-
-                <Route
-                  path="/booking/credit"
-                  element={
-                    <ComingSoon
-                      title="Credit Booking"
-                      description="Create bookings for registered credit clients."
-                    />
-                  }
-                />
-
-                <Route
-                  path="/booking/bulk"
-                  element={
-                    <ComingSoon
-                      title="Bulk Booking"
-                      description="Upload Excel or CSV files for bulk bookings."
-                    />
-                  }
-                />
+                <Route path="/booking/bulk" element={<BulkBooking />} />
               </Route>
               
 
@@ -301,15 +241,7 @@ function App() {
                   }
                 />
 
-                <Route
-                  path="/masters/mis-mapping"
-                  element={
-                    <ComingSoon
-                      title="MIS Mapping"
-                      description="Configure courier MIS column mappings."
-                    />
-                  }
-                />
+                <Route path="/masters/mis-mapping" element={<MisMapping />} />
               </Route>
 
               {/* ================================ */}
@@ -361,6 +293,55 @@ function App() {
                   <RoleRoute allowedRoles={BILLING_ROLES} />
                 }
               >
+<Route
+  path="/billing/credit-invoice/generate"
+  element={<CreditInvoiceGenerate />}
+/>
+
+<Route
+  path="/billing/credit-invoices"
+  element={<CreditInvoiceRegister />}
+/>
+
+<Route
+  path="/billing/credit-invoice/print/:id"
+  element={<CreditInvoicePrint />}
+/>
+<Route
+  path="/billing/credit-payment"
+  element={<CreditPaymentCollection />}
+/>
+
+<Route
+  path="/billing/credit-outstandings"
+  element={<CreditOutstandingReport />}
+/>
+<Route
+  path="/billing/credit-payments"
+  element={<CreditPaymentRegister />}
+/>
+
+<Route
+  path="/billing/credit-payment/receipt/:id"
+  element={<CreditPaymentReceipt />}
+/>
+<Route
+  path="/billing/credit-ageing"
+  element={<CreditAgeingReport />}
+/>
+<Route
+  path="/billing/credit-client-ledger"
+  element={<CreditClientLedger />}
+/>
+<Route
+  path="/mis/courier-upload"
+  element={<CourierMisUpload />}
+/>
+<Route
+  path="/mis/billing-register"
+  element={<CourierMisBillingRegister />}
+/>
+
                 <Route
                   path="/billing/mis-upload"
                   element={
@@ -550,6 +531,7 @@ function App() {
           </Route>
 
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

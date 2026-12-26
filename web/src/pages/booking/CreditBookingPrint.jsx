@@ -1,3 +1,4 @@
+import DeclarationCopy from "./DeclarationCopy";
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -385,6 +386,8 @@ export default function CreditBookingPrint() {
             A4 Receipt
           </button>
 
+          <button type="button" onClick={() => setPrintType("DECLARATION")}
+            className="rounded-lg border bg-white px-4 py-2" aria-pressed={printType === "DECLARATION"}>Declaration</button>
           <button
             onClick={handlePrint}
             className="flex items-center gap-2 rounded-lg bg-green-600 px-5 py-2 text-white"
@@ -399,7 +402,7 @@ export default function CreditBookingPrint() {
         {printType === "LABEL" ? (
           <LabelPrint booking={booking} />
         ) : (
-          <ReceiptPrint booking={booking} />
+          printType === "DECLARATION" ? <div id="credit-receipt"><DeclarationCopy booking={booking} /></div> : <ReceiptPrint booking={booking} />
         )}
       </div>
 

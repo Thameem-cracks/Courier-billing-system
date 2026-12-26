@@ -1,5 +1,6 @@
+import DeclarationCopy from "./DeclarationCopy";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Barcode from "react-barcode";
 import { ArrowLeft, Printer } from "lucide-react";
 import { companyConfig } from "../../config/companyConfig";
@@ -507,7 +508,8 @@ export default function BookingPrint({
   type = "receipt",
   onClose,
 }) {
-  const isLabel = type === "label";
+  const [printType, setPrintType] = useState(type);
+  const isLabel = printType === "label";
 
   useEffect(() => {
     const style = document.createElement("style");
@@ -623,6 +625,12 @@ export default function BookingPrint({
           Back to Booking Register
         </button>
 
+        <label className="text-sm font-medium">Print format
+          <select value={printType} onChange={(event) => setPrintType(event.target.value)} className="ml-2 rounded-lg border bg-white p-2">
+            <option value="receipt">A4 receipt</option><option value="label">Postcard AWB label</option>
+            <option value="declaration">Declaration</option>
+          </select>
+        </label>
         <button
           type="button"
           onClick={() => window.print()}
@@ -630,9 +638,7 @@ export default function BookingPrint({
         >
           <Printer size={17} />
           Print{" "}
-          {isLabel
-            ? "Shipping Label"
-            : "Booking Receipt"}
+          {printType === "declaration" ? "Declaration" : isLabel ? "Shipping Label" : "Booking Receipt"}
         </button>
       </div>
 
@@ -648,7 +654,7 @@ export default function BookingPrint({
         {isLabel ? (
           <ShippingLabel booking={booking} />
         ) : (
-          <Receipt booking={booking} />
+          printType === "declaration" ? <DeclarationCopy booking={booking} /> : <Receipt booking={booking} />
         )}
       </div>
     </div>

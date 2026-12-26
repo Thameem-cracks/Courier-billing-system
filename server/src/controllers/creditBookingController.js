@@ -1,3 +1,5 @@
+import { claimShipmentAWB, releaseShipmentAWB } from "../services/shipmentAWB.js";
+import { bookingNotifications } from "../services/bookingNotifications.js";
 
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
@@ -125,12 +127,13 @@ export const getCreditBookingById = async (req, res) => {
 };
 
 // CREATE CREDIT BOOKING - NO MONGODB TRANSACTION
-export const createCreditBooking = async (req, res) => {
+export const createCreditBooking = async (req, res, importReference) => {
   const {
     client,
     courier,
     awbMode = "AUTO",
     clientAWB,
+    awbNumber,
     receiverId,
     receiverAddressId,
     destination,
@@ -148,6 +151,7 @@ export const createCreditBooking = async (req, res) => {
 
   let claimedAWB = null;
   let booking = null;
+  let sharedClaim = null;
 
   try {
     // 1. VALIDATE IDs
@@ -168,7 +172,7 @@ export const createCreditBooking = async (req, res) => {
 
     if (
       awbMode === "MANUAL" &&
-      !mongoose.isValidObjectId(clientAWB)
+      !mongoose.isValidObjectId(clientAWB) && !normalize(awbNumber)
     ) {
       throw errorWithStatus(
         "Select a valid AWB for manual allocation."
@@ -219,6 +223,7 @@ export const createCreditBooking = async (req, res) => {
     const sender = {
       name: String(creditClient.companyName || "").trim(),
       mobile: String(creditClient.mobile || "").trim(),
+      email: String(creditClient.email || "").trim(),
       address: String(
         creditClient.billingAddress || ""
       ).trim(),
@@ -267,6 +272,7 @@ export const createCreditBooking = async (req, res) => {
     const receiver = {
       name: String(receiverRecord.receiverName || "").trim(),
       mobile: String(receiverRecord.mobile || "").trim(),
+      email: String(receiverRecord.email || "").trim(),
       address: String(address.address || "").trim(),
       city: String(address.city || "").trim(),
       state: String(address.state || "").trim(),
@@ -300,7 +306,11 @@ export const createCreditBooking = async (req, res) => {
     };
 
     if (awbMode === "MANUAL") {
-      awbFilter._id = clientAWB;
+      if (clientAWB) {
+        awbFilter._id = clientAWB;
+      } else {
+        awbFilter.awbNumber = normalize(awbNumber);
+      }
     }
 
     claimedAWB = await ClientAWB.findOneAndUpdate(
@@ -330,8 +340,11 @@ export const createCreditBooking = async (req, res) => {
     }
 
     // 7. SAVE BOOKING
+    sharedClaim = await claimShipmentAWB(courier, claimedAWB.awbNumber, claimToken);
     booking = await CreditBooking.create({
       bookingNumber: bookingNumber(),
+      notifications: bookingNotifications(sender, receiver, req.body.whatsappConsent),
+      importReference: typeof importReference === "string" ? importReference : undefined,
       client,
       courier,
       awbMode,
@@ -390,7 +403,7 @@ export const createCreditBooking = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Credit Booking created successfully.",
-      booking,
+      booking: { ...booking.toObject(), notifications: undefined },
     });
   } catch (error) {
     console.error("Create Credit Booking:", error);
@@ -403,6 +416,7 @@ export const createCreditBooking = async (req, res) => {
         }).select("_id");
 
         if (!existingBooking) {
+          await releaseShipmentAWB(sharedClaim, claimToken);
           await ClientAWB.updateOne(
             {
               _id: claimedAWB._id,

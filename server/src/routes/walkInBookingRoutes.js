@@ -1,6 +1,6 @@
 
 import express from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, authorize } from "../middleware/authMiddleware.js";
 
 import {
   createWalkInBooking,
@@ -10,7 +10,7 @@ import {
 
 const router = express.Router();
 
-router.use(protect);
+router.use(protect, authorize("SUPER_ADMIN", "ADMIN", "MANAGER", "BOOKING_USER"));
 
 router.get("/sender-history/:mobile", getSenderHistory);
 router.get("/receiver-history/:mobile", getReceiverHistory);

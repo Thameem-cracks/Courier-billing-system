@@ -10,12 +10,9 @@ import {
   Building2,
   Barcode,
   ReceiptText,
-  FileBarChart,
-  Settings,
   Truck,
   Users,
   ChevronDown,
-  Package,
   X,
 } from "lucide-react";
 
@@ -77,10 +74,6 @@ const menuItems = [
         name: "Tariff Calculator",
         path: "/tariff-calculator",
       },
-      {
-        name: "Customer Master",
-        path: "/masters/customers",
-      },
 
       // FIXED: Changed label to name
       {
@@ -121,10 +114,6 @@ const menuItems = [
         name: "Available AWBs",
         path: "/awb/available",
       },
-      {
-        name: "Used AWBs",
-        path: "/awb/used",
-      },
     ],
   },
 
@@ -142,14 +131,6 @@ const menuItems = [
   path: "/mis/billing-register",
 },
       {
-        name: "MIS Reconciliation",
-        path: "/billing/reconciliation",
-      },
-      {
-        name: "Generate Invoice",
-        path: "/billing/generate-invoice",
-      },
-      {
   name: "Generate Credit Invoice",
   path: "/billing/credit-invoice/generate",
 },
@@ -166,14 +147,6 @@ const menuItems = [
   path: "/billing/credit-client-ledger",
 },
       {
-        name: "Invoice Register",
-        path: "/billing/invoices",
-      },
-      {
-        name: "Payments",
-        path: "/billing/payments",
-      },
-      {
   name: "Credit Payment Collection",
   path: "/billing/credit-payment",
 },
@@ -188,37 +161,6 @@ const menuItems = [
     ],
   },
 
-  {
-    name: "Reports",
-    icon: FileBarChart,
-    permission: "REPORTS",
-    children: [
-      {
-        name: "Booking Report",
-        path: "/reports/bookings",
-      },
-      {
-        name: "Courier Report",
-        path: "/reports/couriers",
-      },
-      {
-        name: "Client Report",
-        path: "/reports/clients",
-      },
-      {
-        name: "AWB Report",
-        path: "/reports/awb",
-      },
-      {
-        name: "Revenue Report",
-        path: "/reports/revenue",
-      },
-      {
-        name: "Outstanding Report",
-        path: "/reports/outstanding",
-      },
-    ],
-  },
 
   {
     name: "Administration",
@@ -233,19 +175,9 @@ const menuItems = [
         name: "User Management",
         path: "/admin/users",
       },
-      {
-        name: "Roles & Permissions",
-        path: "/admin/roles",
-      },
     ],
   },
 
-  {
-    name: "Settings",
-    icon: Settings,
-    path: "/settings",
-    permission: "SETTINGS",
-  },
 ];
 
 // =====================================================

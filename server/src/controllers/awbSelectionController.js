@@ -60,7 +60,7 @@ export const selectWalkInAWB = async (req, res) => {
         });
       }
     } else {
-      const enteredNumber = String(awbNumber || "").trim();
+      const enteredNumber = String(awbNumber || "").trim().toUpperCase();
 
       if (!enteredNumber) {
         return res.status(400).json({

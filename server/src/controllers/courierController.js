@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import Courier from "../models/Courier.js";
 import cloudinary from "../config/cloudinary.js";
 
@@ -925,6 +926,21 @@ export const uploadCourierLogo =
       // ==========================================
       // VERIFY CLOUDINARY CONFIG
       // ==========================================
+
+      if (process.env.LOCAL_LOGO_STORAGE === "true" && process.env.NODE_ENV !== "production") {
+        let image;
+        try {
+          image = await sharp(req.file.buffer, { limitInputPixels: 16_000_000 })
+            .rotate().resize(320, 320, { fit: "inside", withoutEnlargement: true })
+            .webp({ quality: 82 }).toBuffer();
+        } catch {
+          return res.status(400).json({ success: false, message: "Choose a readable logo image." });
+        }
+        courier.logo = { url: "data:image/webp;base64," + image.toString("base64"), publicId: "" };
+        courier.updatedBy = req.user._id;
+        await courier.save();
+        return res.json({ success: true, message: "Courier logo updated successfully.", logo: courier.logo, courier });
+      }
 
       const cloudinaryConfig =
         cloudinary.config();

@@ -1,10 +1,12 @@
 
 import mongoose from "mongoose";
+import { notificationSchema } from "../services/bookingNotifications.js";
 
 const partySchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     mobile: { type: String, required: true },
+    email: { type: String, default: "" },
     address: { type: String, required: true },
     city: { type: String, required: true },
     state: { type: String, default: "" },
@@ -31,6 +33,8 @@ const chargesSchema = new mongoose.Schema(
 
 const creditBookingSchema = new mongoose.Schema(
   {
+    notifications: { type: [notificationSchema], select: false, default: undefined },
+    importReference: { type: String, unique: true, sparse: true },
     bookingNumber: {
       type: String,
       required: true,
@@ -174,8 +178,11 @@ invoiceStatus: {
   { timestamps: true }
 );
 
+creditBookingSchema.index({ "notifications.status": 1, "notifications.channel": 1 }, { sparse: true });
 creditBookingSchema.index({ client: 1, bookingDate: -1 });
+creditBookingSchema.index({ bookingDate: -1 });
 creditBookingSchema.index({ courier: 1, awbNumber: 1 });
+creditBookingSchema.index({ awbNumber: 1 });
 
 export default mongoose.models.CreditBooking ||
   mongoose.model("CreditBooking", creditBookingSchema);

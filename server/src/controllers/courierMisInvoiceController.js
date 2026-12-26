@@ -104,6 +104,8 @@ async function reserveInvoice(batch, clientId) {
     throw new Error(`Credit client ${clientId} not found.`);
   }
 
+  const start = batch.billingMonth ? new Date(batch.billingMonth + "-01T00:00:00.000Z") : batch.createdAt;
+  const end = batch.billingMonth ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1) - 1) : batch.createdAt;
   const invoice = await CreditInvoice.findOneAndUpdate(
     {
       misBatch: batch._id,
@@ -115,8 +117,8 @@ async function reserveInvoice(batch, clientId) {
         invoiceNumber: createInvoiceNumber(),
         invoiceDate: new Date(),
         client: clientId,
-        periodFrom: batch.createdAt,
-        periodTo: batch.createdAt,
+        periodFrom: start,
+        periodTo: end,
         clientSnapshot: getClientSnapshot(client),
         invoiceSource: "COURIER_MIS",
         misBatch: batch._id,

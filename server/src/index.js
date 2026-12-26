@@ -1,7 +1,13 @@
+import paymentRoutes, { razorpayWebhook } from "./routes/paymentRoutes.js";
+import Booking from "./models/Booking.js";
+import CreditBooking from "./models/CreditBooking.js";
+import { startNotificationWorker } from "./services/bookingNotifications.js";
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
 import mongoose from "mongoose";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
+import bulkBookingRoutes from "./routes/bulkBookingRoutes.js";
 
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -34,7 +40,10 @@ const app = express();
 // Middleware
 // ------------------------------
 
-app.use(cors());
+const origins = (process.env.CORS_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173").split(",").map((origin) => origin.trim());
+app.use(cors({ origin: origins }));
+
+app.post("/api/payments/razorpay/webhook", ...razorpayWebhook);
 
 app.use(express.json({ limit: "10mb" }));
 
@@ -50,6 +59,9 @@ app.use(
 // ------------------------------
 
 app.use("/api/auth", authRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/bulk-bookings", bulkBookingRoutes);
 app.use(
   "/api/admin",
   adminRoutes
@@ -129,6 +141,13 @@ app.use((req, res) => {
   });
 });
 
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.status || (error.code === "LIMIT_FILE_SIZE" ? 413 : 500);
+  if (status >= 500) console.error(error.message);
+  res.status(status).json({ success: false, message: status >= 500 ? "Request failed." : error.message });
+});
+
 // ------------------------------
 // Start Server
 // ------------------------------
@@ -137,9 +156,12 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
+    if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required.");
     await connectDB();
+    await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+    startNotificationWorker([Booking, CreditBooking]);
 
-    app.listen(PORT, () => {
+    app.listen(Number(PORT), process.env.HOST || "127.0.0.1", () => {
       console.log("---------------------------------------");
       console.log(" Courier Billing System");
       console.log(` Environment : ${process.env.NODE_ENV}`);

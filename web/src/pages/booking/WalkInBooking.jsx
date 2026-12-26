@@ -1,3 +1,4 @@
+import PaymentLinkButton from "./PaymentLinkButton";
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -32,6 +33,7 @@ const initialForm = {
   senderAddress: "",
   senderPincode: "",
 
+  receiverEmail: "",
   receiverName: "",
   receiverMobile: "",
   receiverAddress: "",
@@ -47,10 +49,13 @@ const initialForm = {
   description: "",
 
   paymentMode: "CASH",
+  whatsappConsent: false,
+  cashReceived: false,
   remarks: "",
 };
 
 const emptyReceiver = {
+  receiverEmail: "",
   receiverName: "",
   receiverMobile: "",
   receiverAddress: "",
@@ -470,6 +475,7 @@ export default function WalkInBooking() {
       setForm((previous) => ({
         ...previous,
         receiverMobile: value,
+        receiverEmail: "",
         receiverName: "",
         receiverAddress: "",
         receiverCity: "",
@@ -620,6 +626,7 @@ export default function WalkInBooking() {
 
           setForm((previous) => ({
             ...previous,
+            receiverEmail: receiver.email || "",
             receiverName: receiver.name || "",
             receiverAddress: receiver.address || "",
             receiverCity: receiver.city || "",
@@ -695,6 +702,7 @@ export default function WalkInBooking() {
     // ensuring the latest receiver snapshot is loaded.
     setForm((previous) => ({
       ...previous,
+      receiverEmail: receiver.email || "",
       receiverName: receiver.name || "",
       receiverMobile: receiver.mobile || "",
       receiverAddress: receiver.address || "",
@@ -1018,6 +1026,7 @@ export default function WalkInBooking() {
 
       receiver: {
         name: form.receiverName.trim(),
+        email: form.receiverEmail.trim(),
         mobile: form.receiverMobile.trim(),
         address: form.receiverAddress.trim(),
         city: form.receiverCity.trim(),
@@ -1032,6 +1041,8 @@ export default function WalkInBooking() {
       declaredValue,
       description: form.description.trim(),
       paymentMode: form.paymentMode,
+      whatsappConsent: form.whatsappConsent,
+      cashReceived: form.cashReceived,
       remarks: form.remarks.trim(),
     };
 
@@ -1052,6 +1063,7 @@ export default function WalkInBooking() {
         result.data;
 
       const confirmation = {
+        booking: savedBooking,
         bookingNumber:
           savedBooking?.bookingNumber ||
           "Booking created",
@@ -1150,6 +1162,9 @@ export default function WalkInBooking() {
               </p>
             </div>
           </div>
+          {bookingSuccess.booking && <PaymentLinkButton key={bookingSuccess.booking._id} booking={bookingSuccess.booking} />}
+          <button type="button" className="mt-3 text-sm font-semibold text-blue-800 underline"
+            onClick={() => navigate("/booking/register")}>Open register to print</button>
         </div>
       )}
 
@@ -1523,6 +1538,7 @@ export default function WalkInBooking() {
             required
             {...field("receiverName")}
           />
+          <Field label="Receiver email" type="email" {...field("receiverEmail")} />
 
           <Field
             label="City / Destination"
@@ -1642,6 +1658,18 @@ export default function WalkInBooking() {
         </div>
       </Section>
 
+      <div className="flex flex-wrap gap-4 rounded-xl border bg-white p-4 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={form.whatsappConsent}
+            onChange={(event) => setForm({ ...form, whatsappConsent: event.target.checked })} />
+          Both contacts opted in to WhatsApp booking slips
+        </label>
+        {form.paymentMode === "CASH" && <label className="flex items-center gap-2">
+          <input type="checkbox" checked={form.cashReceived}
+            onChange={(event) => setForm({ ...form, cashReceived: event.target.checked })} />
+          Cash collected
+        </label>}
+      </div>
       {/* SECTION 6 - TARIFF */}
       <Section number="6" title="Tariff Calculation">
         <div className="space-y-4">

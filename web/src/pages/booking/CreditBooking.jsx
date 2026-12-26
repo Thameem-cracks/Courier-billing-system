@@ -23,6 +23,8 @@ const initialForm = () => ({
   courier: "",
   awbMode: "AUTO",
   clientAWB: "",
+  awbNumber: "",
+  whatsappConsent: false,
   receiverId: "",
   receiverAddressId: "",
   destination: "",
@@ -120,7 +122,7 @@ export default function CreditBooking() {
       ...previous,
       [key]: value,
       ...(["client", "courier"].includes(key)
-        ? { clientAWB: "" }
+        ? { clientAWB: "", awbNumber: "" }
         : {}),
     }));
 
@@ -373,8 +375,8 @@ export default function CreditBooking() {
       return;
     }
 
-    if (form.awbMode === "MANUAL" && !form.clientAWB) {
-      setError("Select an available AWB.");
+    if (form.awbMode === "MANUAL" && !form.clientAWB && !form.awbNumber.trim()) {
+      setError("Select or enter an available registered AWB.");
       return;
     }
 
@@ -397,7 +399,7 @@ export default function CreditBooking() {
         courier: form.courier,
         awbMode: form.awbMode,
         ...(form.awbMode === "MANUAL"
-          ? { clientAWB: form.clientAWB }
+          ? { clientAWB: form.clientAWB, awbNumber: form.awbNumber }
           : {}),
         receiverId: form.receiverId,
         receiverAddressId: form.receiverAddressId,
@@ -409,6 +411,7 @@ export default function CreditBooking() {
         contents: form.contents.trim(),
         declaredValue: Number(form.declaredValue),
         remarks: form.remarks.trim(),
+        whatsappConsent: form.whatsappConsent,
       };
 
       const result = await api("/api/credit-bookings", {
@@ -741,7 +744,7 @@ export default function CreditBooking() {
         <div className="flex flex-wrap gap-6">
           {[
             ["AUTO", "Automatic Allocation"],
-            ["MANUAL", "Manual Selection"],
+            ["MANUAL", "Enter or select AWB"],
           ].map(([value, label]) => (
             <label key={value} className="flex items-center gap-2 text-sm">
               <input
@@ -761,12 +764,15 @@ export default function CreditBooking() {
             when the booking is confirmed.
           </p>
         ) : (
-          <div className="mt-4 max-w-lg">
-            <Field label="Select Available AWB *">
+          <div className="mt-4 max-w-lg space-y-3">
+            <Field label="Enter registered AWB">
+              <input className={input} value={form.awbNumber} disabled={Boolean(form.clientAWB)}
+                onChange={(event) => update("awbNumber", event.target.value)} />
+            </Field>
+            <Field label="Or select an available AWB">
               <select
                 className={input}
-                required
-                disabled={loadingAWBs}
+                disabled={loadingAWBs || Boolean(form.awbNumber.trim())}
                 value={form.clientAWB}
                 onChange={(e) => update("clientAWB", e.target.value)}
               >
@@ -904,6 +910,11 @@ export default function CreditBooking() {
         )}
       </Section>
 
+      <label className="flex items-center gap-2 rounded-xl border bg-white p-4 text-sm">
+        <input type="checkbox" checked={form.whatsappConsent}
+          onChange={(event) => update("whatsappConsent", event.target.checked)} />
+        Both contacts opted in to WhatsApp booking slips
+      </label>
       <div className="flex flex-wrap justify-end gap-3 rounded-xl border bg-white p-5">
         <button
           type="button"
@@ -919,7 +930,7 @@ export default function CreditBooking() {
           disabled={
             saving || calculating || !calculation ||
             !form.receiverId || !form.receiverAddressId ||
-            (form.awbMode === "MANUAL" && !form.clientAWB)
+            (form.awbMode === "MANUAL" && !form.clientAWB && !form.awbNumber.trim())
           }
           className="flex items-center gap-2 rounded-lg bg-green-600 px-6 py-3 font-semibold text-white disabled:opacity-50"
         >

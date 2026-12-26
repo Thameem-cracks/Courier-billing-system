@@ -1,3 +1,5 @@
+import { claimShipmentAWB, releaseShipmentAWB } from "../services/shipmentAWB.js";
+import { bookingNotifications } from "../services/bookingNotifications.js";
 
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
@@ -90,9 +92,8 @@ export const getSenderHistory = async (req, res) => {
 
         if (!receiver?.name || !receiver?.mobile) continue;
 
-        // Same mobile number = same receiver for selection.
-        // If mobile changes, treat it as a separate contact.
-        const key = clean(receiver.mobile);
+        // Keep separate shipping addresses for the same consignee.
+        const key = [receiver.mobile, receiver.address, receiver.pincode].map(normalize).join("|");
 
         if (seenReceivers.has(key)) continue;
 
@@ -102,6 +103,7 @@ export const getSenderHistory = async (req, res) => {
           id: String(booking._id),
           name: clean(receiver.name),
           mobile: clean(receiver.mobile),
+          email: clean(receiver.email),
           address: clean(receiver.address),
           city: clean(receiver.city),
           state: clean(receiver.state),
@@ -146,10 +148,11 @@ export const getSenderHistory = async (req, res) => {
 // POST /api/walk-in-bookings
 // =====================================================
 
-export const createWalkInBooking = async (req, res) => {
+export const createWalkInBooking = async (req, res, importReference) => {
   const token = randomUUID();
   let reservedAWB = null;
   let createdBooking = null;
+  let sharedClaim = null;
 
   try {
     const {
@@ -267,8 +270,11 @@ export const createWalkInBooking = async (req, res) => {
     }
 
     // 3. Save booking with sender and receiver snapshots.
+    sharedClaim = await claimShipmentAWB(courier, reservedAWB.awbNumber, token);
     createdBooking = await Booking.create({
       bookingNumber: bookingNumber(),
+      notifications: bookingNotifications(sender, receiver, req.body.whatsappConsent),
+      importReference: typeof importReference === "string" ? importReference : undefined,
       bookingType: "WALK_IN",
       courier,
       awb: reservedAWB._id,
@@ -285,6 +291,7 @@ export const createWalkInBooking = async (req, res) => {
       receiver: {
         name: clean(receiver.name),
         mobile: clean(receiver.mobile),
+        email: clean(receiver.email),
         address: clean(receiver.address),
         city: clean(receiver.city),
         state: clean(receiver.state),
@@ -309,7 +316,7 @@ export const createWalkInBooking = async (req, res) => {
       },
 
       paymentMode: payMode,
-      paymentStatus: "PENDING",
+      paymentStatus: payMode === "CASH" && req.body.cashReceived === true ? "PAID" : "PENDING",
       status: "BOOKED",
       remarks: clean(remarks),
       createdBy: req.user._id,
@@ -344,7 +351,7 @@ export const createWalkInBooking = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Walk-in booking created successfully.",
-      booking: createdBooking,
+      booking: { ...createdBooking.toObject(), notifications: undefined },
       awb: {
         id: finalizedAWB._id,
         awbNumber: finalizedAWB.awbNumber,
@@ -367,6 +374,12 @@ export const createWalkInBooking = async (req, res) => {
 
     if (reservedAWB) {
       try {
+        const existing = await Booking.exists({ awb: reservedAWB._id });
+        if (existing) {
+          return res.status(503).json({ success: false, reconciliationRequired: true,
+            message: "Booking requires AWB reconciliation. Open the register before retrying." });
+        }
+        await releaseShipmentAWB(sharedClaim, token);
         const released = await CourierAWB.updateOne(
           {
             _id: reservedAWB._id,
@@ -447,6 +460,7 @@ export const getReceiverHistory = async (req, res) => {
       receiver: {
         name: String(receiver.name || "").trim(),
         mobile: String(receiver.mobile || "").trim(),
+        email: clean(receiver.email),
         address: String(receiver.address || "").trim(),
         city: String(receiver.city || "").trim(),
         state: String(receiver.state || "").trim(),

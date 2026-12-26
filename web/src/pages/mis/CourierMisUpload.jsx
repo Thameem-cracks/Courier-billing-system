@@ -1,5 +1,6 @@
+import api from "../../services/api";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -84,6 +85,15 @@ function StatCard({ label, value, color = "slate" }) {
 export default function CourierMisUpload() {
   const navigate = useNavigate();
 
+  const [couriers, setCouriers] = useState([]);
+  const [courierCode, setCourierCode] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get("/couriers", { signal: controller.signal }).then(({ data }) =>
+      setCouriers((data.couriers || data.data || []).filter((courier) => courier.isActive)))
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
@@ -277,6 +287,8 @@ export default function CourierMisUpload() {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      if (courierCode) formData.append("courierCode", courierCode);
+      if (endpoint === "import" && autoBilling) formData.append("autoBilling", "true");
 
       const response = await fetch(
         `${API}/api/courier-mis/${endpoint}`,
@@ -312,7 +324,16 @@ export default function CourierMisUpload() {
 
       setProcessedBatchId(batchId);
 
-      if (autoBilling) {
+      if (autoBilling && data.workflow) {
+        setWorkflowResults(data.workflow);
+        for (const step of ["matching", "tariff", "invoice"]) {
+          if (data.workflow[step]?.success) markCompleted(step);
+        }
+        setWorkflowError(data.workflowError || "");
+        setWorkflowStep(data.workflowError ? "failed" : "completed");
+      } else if (autoBilling && !data.importedRows) {
+        setWorkflowStep("completed");
+      } else if (autoBilling) {
         await runAutomaticBilling(batchId);
       } else {
         setWorkflowStep("imported");
@@ -444,6 +465,13 @@ export default function CourierMisUpload() {
           Step 2 — Upload Completed MIS
         </h2>
 
+        <label className="mb-4 grid max-w-md gap-2 text-sm font-medium">File format
+          <select className="rounded-lg border bg-white p-2" value={courierCode} disabled={isBusy}
+            onChange={(event) => { setCourierCode(event.target.value); resetFileState(); }}>
+            <option value="">Standard CourierMIS template</option>
+            {couriers.map((courier) => <option key={courier._id} value={courier.courierCode}>{courier.courierName} mapping</option>)}
+          </select>
+        </label>
         <label className="flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center hover:bg-slate-50">
           <FileSpreadsheet
             size={36}

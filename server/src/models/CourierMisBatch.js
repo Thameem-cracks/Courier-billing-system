@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 const courierMisBatchSchema = new mongoose.Schema(
   {
+    billingMonth: String,
     fileName: {
       type: String,
       required: true,
@@ -89,7 +90,7 @@ billingCompletedAt: {
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true, suppressReservedKeysWarning: true }
 );
 
 export default mongoose.models.CourierMisBatch ||

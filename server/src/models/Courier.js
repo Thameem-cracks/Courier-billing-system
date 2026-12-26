@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const courierSchema = new mongoose.Schema(
   {
+    misMapping: { sheet: String, columns: { type: Map, of: String } },
     // ==========================================
     // BASIC DETAILS
     // ==========================================

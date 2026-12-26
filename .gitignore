@@ -22,3 +22,8 @@ Thumbs.db
 
 # VS Code
 .vscode/
+/.local/
+/.expo/
+**/.expo/
+!.env.example
+!**/.env.example

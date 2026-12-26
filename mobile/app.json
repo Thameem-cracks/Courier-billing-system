@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Courier Billing",
+    "slug": "courier-billing",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "plugins": ["expo-secure-store"],
+    "android": { "package": "com.courierbilling.operations" },
+    "ios": { "bundleIdentifier": "com.courierbilling.operations" }
+  }
+}

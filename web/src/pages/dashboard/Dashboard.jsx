@@ -1,276 +1,57 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Barcode, FileSpreadsheet, IndianRupee, PackageCheck, PackagePlus, ReceiptText, Users } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../config/permissions";
 import api from "../../services/api";
 
-import {
-  PackageCheck,
-  IndianRupee,
-  Users,
-  Barcode,
-  TrendingUp,
-  PackagePlus,
-  FileSpreadsheet,
-  ReceiptText,
-} from "lucide-react";
-
-const stats = [
-  {
-    title: "Today's Bookings",
-    value: "0",
-    subtitle: "Walk-in + Credit",
-    icon: PackageCheck,
-  },
-  {
-    title: "Today's Revenue",
-    value: "₹0.00",
-    subtitle: "Total collection",
-    icon: IndianRupee,
-  },
-  {
-    title: "Credit Clients",
-    value: "0",
-    subtitle: "Active clients",
-    icon: Users,
-  },
-  {
-    title: "Available AWBs",
-    value: "0",
-    subtitle: "Across all couriers",
-    icon: Barcode,
-  },
-];
-
-const quickActions = [
-  {
-    title: "New Walk-in Booking",
-    description: "Create a new customer booking",
-    icon: PackagePlus,
-  },
-  {
-    title: "Credit Booking",
-    description: "Create booking for credit client",
-    icon: Users,
-  },
-  {
-    title: "Bulk Booking",
-    description: "Upload booking Excel file",
-    icon: FileSpreadsheet,
-  },
-  {
-    title: "Generate Invoice",
-    description: "Create monthly client invoice",
-    icon: ReceiptText,
-  },
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const actions = [
+  ["New walk-in booking", "/booking/walkin", PackagePlus, "BOOKING"],
+  ["New credit booking", "/booking/credit", Users, "BOOKING"],
+  ["Import bookings", "/booking/bulk", FileSpreadsheet, "BOOKING"],
+  ["Upload courier MIS", "/mis/courier-upload", ReceiptText, "BILLING"],
 ];
 
 export default function Dashboard() {
-  const [systemStatus, setSystemStatus] = useState({
-  loading: true,
-  server: "CHECKING",
-  database: "CHECKING",
-});
+  const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get("/dashboard", { signal: controller.signal })
+      .then(({ data }) => setStats(data))
+      .catch(() => { if (!controller.signal.aborted) setError("Dashboard totals are temporarily unavailable."); });
+    return () => controller.abort();
+  }, []);
+  const cards = [
+    ["Today’s bookings", stats && stats.walkInBookings + stats.creditBookings, PackageCheck,
+      stats ? stats.walkInBookings + " walk-in · " + stats.creditBookings + " credit" : "Walk-in and credit"],
+    ["Today’s walk-in collections", stats && money.format(stats.collected), IndianRupee, "Paid walk-in bookings"],
+    ["Active credit clients", stats?.activeClients, Users, "Client master"],
+    ["Available courier AWBs", stats?.availableAWBs, Barcode, "Courier register"],
+  ];
 
-useEffect(() => {
-  const checkSystemHealth = async () => {
-    try {
-      const response = await api.get("/health");
-
-      setSystemStatus({
-        loading: false,
-        server:
-          response.data?.server?.status ||
-          "ONLINE",
-        database:
-          response.data?.database?.status ||
-          "UNKNOWN",
-      });
-    } catch (error) {
-      setSystemStatus({
-        loading: false,
-        server: "OFFLINE",
-        database: "UNKNOWN",
-      });
-    }
-  };
-
-  checkSystemHealth();
-}, []);
-  return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-3">
-
-  <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm">
-
-    <span
-      className={`h-2.5 w-2.5 rounded-full ${
-        systemStatus.server === "ONLINE"
-          ? "bg-green-500"
-          : systemStatus.server === "CHECKING"
-          ? "bg-amber-500"
-          : "bg-red-500"
-      }`}
-    />
-
-    <span className="font-medium text-slate-700">
-      API: {systemStatus.server}
-    </span>
-
-  </div>
-
-  <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm">
-
-    <span
-      className={`h-2.5 w-2.5 rounded-full ${
-        systemStatus.database === "CONNECTED"
-          ? "bg-green-500"
-          : systemStatus.database === "CHECKING"
-          ? "bg-amber-500"
-          : "bg-red-500"
-      }`}
-    />
-
-    <span className="font-medium text-slate-700">
-      MongoDB: {systemStatus.database}
-    </span>
-
-  </div>
-
-</div>
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Dashboard
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Overview of courier bookings, billing and AWB
-          inventory.
-        </p>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <div
-              key={item.title}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">
-                    {item.title}
-                  </p>
-
-                  <p className="mt-3 text-3xl font-bold text-slate-900">
-                    {item.value}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
-                  <Icon size={23} />
-                </div>
-              </div>
-
-              <p className="mt-4 text-xs text-slate-400">
-                {item.subtitle}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Booking Overview
-                </h2>
-
-                <p className="text-sm text-slate-500">
-                  Current booking performance
-                </p>
-              </div>
-
-              <TrendingUp className="text-blue-600" />
-            </div>
-
-            <div className="mt-8 flex min-h-64 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50">
-              <div className="text-center">
-                <TrendingUp
-                  size={40}
-                  className="mx-auto text-slate-300"
-                />
-
-                <p className="mt-3 font-medium text-slate-500">
-                  Booking analytics will appear here
-                </p>
-
-                <p className="mt-1 text-sm text-slate-400">
-                  Data will populate after bookings begin.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-900">
-              AWB Stock
-            </h2>
-
-            <p className="text-sm text-slate-500">
-              Courier airwaybill availability
-            </p>
-
-            <div className="mt-6 flex min-h-64 items-center justify-center rounded-xl bg-slate-50">
-              <div className="text-center">
-                <Barcode
-                  size={42}
-                  className="mx-auto text-slate-300"
-                />
-
-                <p className="mt-3 text-sm font-medium text-slate-500">
-                  No AWB registered
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">
-          Quick Actions
-        </h2>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {quickActions.map((action) => {
-            const Icon = action.icon;
-
-            return (
-              <button
-                key={action.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-              >
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <Icon size={22} />
-                </div>
-
-                <p className="font-semibold text-slate-800">
-                  {action.title}
-                </p>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  {action.description}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+  return <main className="space-y-7">
+    <header className="rounded-2xl bg-slate-950 px-6 py-7 text-white sm:px-9">
+      <h1 className="text-3xl font-semibold tracking-tight">Operations dashboard</h1>
+      <p className="mt-2 text-sm text-slate-300">Bookings, collections and airwaybill stock. Daily totals use India Standard Time.</p>
+    </header>
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">{error}</p>}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map(([label, value, Icon, description]) => <section key={label} className="rounded-xl border border-slate-200 bg-white p-5">
+        <Icon size={21} className="mb-4 text-blue-700" />
+        <h2 className="text-sm font-medium text-slate-600">{label}</h2>
+        <p className="my-1 text-3xl font-semibold text-slate-950">{value ?? "—"}</p>
+        <p className="text-xs text-slate-500">{description}</p>
+      </section>)}
     </div>
-  );
+    <nav aria-label="Quick actions" className="grid gap-3 sm:grid-cols-2">
+      {actions.filter(([, , , permission]) => hasPermission(user?.role, permission))
+        .map(([label, path, Icon]) => <Link key={path} to={path}
+          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 font-medium text-slate-800 hover:border-blue-300 hover:text-blue-700">
+          <Icon size={19} className="text-blue-700" />{label}<ArrowUpRight className="ml-auto" size={17} />
+        </Link>)}
+    </nav>
+  </main>;
 }

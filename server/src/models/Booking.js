@@ -1,8 +1,11 @@
 
 import mongoose from "mongoose";
+import { notificationSchema } from "../services/bookingNotifications.js";
 
 const bookingSchema = new mongoose.Schema(
   {
+    notifications: { type: [notificationSchema], select: false, default: undefined },
+    importReference: { type: String, unique: true, sparse: true },
     bookingNumber: {
       type: String,
       required: true,
@@ -69,6 +72,7 @@ const bookingSchema = new mongoose.Schema(
 
     // RECEIVER
     receiver: {
+      email: { type: String, default: "", trim: true },
       name: {
         type: String,
         required: true,
@@ -177,6 +181,7 @@ const bookingSchema = new mongoose.Schema(
       default: "PENDING",
     },
 
+    gatewayLink: { id: String, url: String },
     paymentReference: {
       type: String,
       default: "",
@@ -218,9 +223,11 @@ const bookingSchema = new mongoose.Schema(
 );
 
 // Indexes for searching and reporting
+bookingSchema.index({ "notifications.status": 1, "notifications.channel": 1 }, { sparse: true });
 bookingSchema.index({ bookingDate: -1 });
 bookingSchema.index({ courier: 1, bookingDate: -1 });
-bookingSchema.index({ "sender.mobile": 1 });
+bookingSchema.index({ courier: 1, awbNumber: 1 });
+bookingSchema.index({ bookingType: 1, "sender.mobile": 1, bookingDate: -1, _id: -1 });
 bookingSchema.index({ "receiver.mobile": 1 });
 bookingSchema.index({ status: 1 });
 

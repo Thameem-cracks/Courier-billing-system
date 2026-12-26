@@ -60,18 +60,24 @@ export const matchCourierMisBatch = async (req, res) => {
     };
 
     const results = [];
+    const operations = [];
+    const numbers = [...new Set(shipments.map((shipment) => normalize(shipment.awbNumber)))];
+    const bookingsByAwb = new Map();
+    for (let offset = 0; offset < numbers.length; offset += 500) {
+      const bookings = await CreditBooking.find({ awbNumber: { $in: numbers.slice(offset, offset + 500) } })
+        .select("awbNumber client courier bookingStatus invoice invoiceStatus")
+        .populate("courier", "courierCode").lean();
+      for (const booking of bookings) {
+        const matches = bookingsByAwb.get(booking.awbNumber) || [];
+        matches.push(booking);
+        bookingsByAwb.set(booking.awbNumber, matches);
+      }
+    }
 
     for (const shipment of shipments) {
       const awbNumber = normalize(shipment.awbNumber);
 
-      const bookings = await CreditBooking.find({
-        awbNumber,
-      })
-        .populate("courier", "courierCode code")
-        .select(
-          "_id awbNumber client courier bookingStatus invoice invoiceStatus"
-        )
-        .lean();
+      const bookings = bookingsByAwb.get(awbNumber) || [];
 
       let matchStatus = "PENDING";
       let message = "";
@@ -123,9 +129,9 @@ export const matchCourierMisBatch = async (req, res) => {
         }
       }
 
-      await CourierMisShipment.updateOne(
-        { _id: shipment._id },
-        {
+      operations.push({ updateOne: {
+        filter: { _id: shipment._id, invoice: null, billingStatus: { $nin: ["CLAIMED", "INVOICED"] } },
+        update: {
           $set: {
             matchStatus,
             booking: booking?._id || null,
@@ -138,8 +144,8 @@ export const matchCourierMisBatch = async (req, res) => {
             validationErrors:
               matchStatus === "MATCHED" ? [] : [message],
           },
-        }
-      );
+        },
+      } });
 
       results.push({
         awbNumber,
@@ -149,6 +155,7 @@ export const matchCourierMisBatch = async (req, res) => {
       });
     }
 
+    await CourierMisShipment.bulkWrite(operations, { ordered: false });
     return res.json({
       success: true,
       message: "MIS AWB matching completed.",

@@ -1,3 +1,4 @@
+import { getMisMapping } from "../services/misMapping.js";
 
 import crypto from "crypto";
 import XLSX from "xlsx";
@@ -49,47 +50,39 @@ function parseDate(value) {
   return date;
 }
 
-function parseWorkbook(buffer) {
+function parseWorkbook(buffer, mapping) {
+  const maxRows = 5000;
   const workbook = XLSX.read(buffer, {
     type: "buffer",
     cellDates: false,
-    raw: false,
+    raw: true,
+    sheetRows: maxRows + 2,
+    cellFormula: false,
+    cellHTML: false,
   });
 
-  const sheet = workbook.Sheets["CourierMIS"];
+  const sheetName = mapping ? mapping.sheet || workbook.SheetNames[0] : "CourierMIS";
+  const sheet = workbook.Sheets[sheetName];
 
   if (!sheet) {
     throw new Error(
-      "Worksheet 'CourierMIS' was not found."
+      "Worksheet " + sheetName + " was not found."
     );
   }
 
-  const matrix = XLSX.utils.sheet_to_json(sheet, {
-    header: 1,
-    defval: "",
-    blankrows: false,
-  });
-
-  const headers = (matrix[0] || []).map((value) =>
-    String(value).trim()
-  );
-
-  const missing = MIS_COLUMNS.filter(
-    (column) => !headers.includes(column)
-  );
-
-  if (missing.length) {
-    throw new Error(
-      `Missing template columns: ${missing.join(", ")}`
-    );
+  const range = sheet["!fullref"] || sheet["!ref"];
+  if (range && XLSX.utils.decode_range(range).e.r > maxRows) {
+    throw new Error("A MIS upload supports up to 5,000 shipment rows.");
   }
-
-  const rows = XLSX.utils.sheet_to_json(sheet, {
-    defval: "",
-    raw: false,
+  const [headers, ...data] = XLSX.utils.sheet_to_json(sheet, {
+    header: 1, defval: "", raw: false, blankrows: false, dateNF: "yyyy-mm-dd",
   });
-
-  return rows;
+  const positions = new Map((headers || []).map((header, index) => [String(header).trim().toUpperCase(), index]));
+  const source = (field) => (mapping?.columns?.[field] || field).toUpperCase();
+  const missing = required.filter((field) => !(mapping && field === "CourierCode") && !positions.has(source(field)));
+  if (missing.length) throw new Error("Missing required MIS columns: " + missing.join(", "));
+  return data.map((values) => Object.fromEntries(MIS_COLUMNS.map((field) =>
+    [field, field === "CourierCode" && mapping ? mapping.courierCode : values[positions.get(source(field))] ?? ""])));
 }
 
 function validateRow(row, rowNumber) {
@@ -213,7 +206,13 @@ export const previewCourierMis = async (req, res) => {
       });
     }
 
-    const rows = parseWorkbook(req.file.buffer);
+    let mapping, rows;
+    try {
+      mapping = await getMisMapping(req.body?.courierCode);
+      rows = parseWorkbook(req.file.buffer, mapping);
+    } catch (error) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
 
     if (!rows.length) {
       return res.status(400).json({
@@ -266,7 +265,13 @@ export const importCourierMis = async (req, res) => {
       });
     }
 
-    const rows = parseWorkbook(req.file.buffer);
+    let mapping, rows;
+    try {
+      mapping = await getMisMapping(req.body?.courierCode);
+      rows = parseWorkbook(req.file.buffer, mapping);
+    } catch (error) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
 
     if (!rows.length) {
       return res.status(400).json({
@@ -310,9 +315,14 @@ export const importCourierMis = async (req, res) => {
       });
     }
 
+    const months = new Set(validated.map((item) => item.data.bookingDate.toISOString().slice(0, 7)));
+    if (months.size !== 1) return res.status(422).json({ success: false, message: "Upload one booking month per MIS file." });
+    const month = [...months][0];
+
     const fileHash = crypto
       .createHash("sha256")
       .update(req.file.buffer)
+      .update(mapping?.courierCode || "")
       .digest("hex");
 
     const existing = await CourierMisBatch.findOne({
@@ -331,6 +341,8 @@ export const importCourierMis = async (req, res) => {
     const batch = await CourierMisBatch.create({
       fileName: req.file.originalname,
       fileHash,
+      billingMonth: month,
+      uploadedBy: req.user._id,
       status: "PROCESSING",
       totalRows: validated.length,
       validRows: validated.length,
@@ -410,6 +422,7 @@ export const importCourierMis = async (req, res) => {
       billingStatus: "NEEDS_REVIEW",
     });
   } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ success: false, message: "This MIS file already has an import in progress." });
     console.error("Courier MIS Import:", error);
 
     return res.status(500).json({

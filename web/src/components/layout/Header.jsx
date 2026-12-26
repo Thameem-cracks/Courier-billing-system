@@ -1,9 +1,7 @@
 import {
-  Bell,
   ChevronDown,
   LogOut,
   Menu,
-  Search,
   User,
 } from "lucide-react";
 
@@ -91,43 +89,14 @@ export default function Header({
 
       <div className="flex items-center gap-2 sm:gap-3">
 
-        {/* Search */}
-
-        <div className="hidden items-center rounded-xl border border-slate-200 bg-slate-50 px-3 xl:flex">
-
-          <Search
-            size={18}
-            className="shrink-0 text-slate-400"
-          />
-
-          <input
-            type="text"
-            placeholder="Search..."
-            className="w-44 bg-transparent px-3 py-2.5 text-sm text-slate-700 outline-none"
-          />
-
-        </div>
-
-        {/* Notification */}
-
-        <button
-          type="button"
-          className="relative rounded-xl border border-slate-200 p-2.5 text-slate-600 transition hover:bg-slate-50"
-          title="Notifications"
-        >
-          <Bell size={20} />
-
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
-        </button>
-
-        {/* ====================================== */}
         {/* USER */}
         {/* ====================================== */}
 
         <button
           type="button"
           className="flex items-center gap-3 rounded-xl border border-slate-200 px-2 py-2 transition hover:bg-slate-50 sm:px-3"
-          title={user?.email || "User Profile"}
+          onClick={() => navigate("/profile")}
+          title="My profile"
         >
 
           {/* Avatar */}
